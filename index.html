@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phonics Reading Race | Champion Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-image: url('https://uploads.onecompiler.io/44nx6ab2m/44p543kax/360_F_1866317030_1R0vXJW7UUGg20Kxs0C98NM2K6VGM3Mo.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* Prevents double-tap zoom delay on mobile devices */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-fredoka { font-family: 'Fredoka', cursive; }
+        .glass { background: rgba(255, 255, 255, 0.93); backdrop-filter: blur(10px); border: 2px solid rgba(255, 255, 255, 0.6); }
+        
+        /* Smooth responsive drifting clouds in background */
+        @keyframes drift { from { transform: translateX(-200px); } to { transform: translateX(110vw); } }
+        .cloud { animation: drift linear infinite; position: fixed; pointer-events: none; z-index: 0; }
+
+        .shake-car { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        #smoke { display: none; position: absolute; animation: float-up 1s forwards; font-size: 2.5rem; top: -35px; left: 50%; transform: translateX(-50%); z-index: 30; }
+        @keyframes float-up {
+            0% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(-80px) scale(2); opacity: 0; }
+        }
+
+        /* Speed line visual effect during racing */
+        .speed-line {
+            position: absolute;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            height: 3px;
+            border-radius: 999px;
+            animation: shoot 1.2s infinite linear;
+        }
+        @keyframes shoot {
+            0% { transform: translateX(100vw); width: 0px; }
+            100% { transform: translateX(-200px); width: 100px; }
+        }
+        
+        /* Particle animation for car exhaust on move */
+        .exhaust-bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: exhaust-fade 0.7s forwards ease-out;
+            z-index: 10;
+        }
+        @keyframes exhaust-fade {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+            100% { transform: translate(-60px, -20px) scale(2.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-3 md:p-6 pb-24 select-none">
+
+    <!-- Playful Background Clouds -->
+    <div class="cloud top-8 -left-40 opacity-50" style="animation-duration: 38s;"><svg width="100" height="50"><ellipse cx="50" cy="25" rx="40" ry="16" fill="white"/></svg></div>
+    <div class="cloud top-28 -left-40 opacity-30" style="animation-duration: 48s; animation-delay: -8s;"><svg width="130" height="65"><ellipse cx="65" cy="32" rx="55" ry="20" fill="white"/></svg></div>
+
+    <div class="relative z-10 w-full max-w-4xl flex flex-col items-center">
+        <!-- Responsive Header Layout -->
+        <header class="text-center mb-3 md:mb-5 w-full">
+            <h1 class="font-fredoka text-4xl sm:text-5xl md:text-7xl text-blue-800 font-black drop-shadow-[0_4px_4px_rgba(255,255,255,1)] mb-1">Reading Race</h1>
+            <p class="text-blue-900 font-bold text-sm sm:text-base md:text-lg drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] mb-3">Speed Up Your Phonics Power!</p>
+            
+            <!-- Highly adaptive selection bar suited for narrow screens -->
+            <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-2 items-center bg-white/80 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl shadow-md border-2 border-white max-w-xl mx-auto w-full">
+                <div id="level-indicator" class="bg-blue-600 text-white px-3 py-1 rounded-full font-black text-xs sm:text-sm uppercase tracking-wider shadow-inner">
+                    Level 1: Words
+                </div>
+                
+                <div class="h-[2px] w-12 sm:h-6 sm:w-[2px] bg-slate-200"></div>
+
+                <div class="flex items-center gap-1.5 w-full sm:w-auto justify-center">
+                    <label for="sound-selector" class="text-blue-900 font-black text-xs uppercase shrink-0">Focus Sound:</label>
+                    <select id="sound-selector" onchange="changePhonicsFilter(this.value)" class="bg-indigo-50 border-2 border-indigo-200 text-indigo-900 font-black text-xs sm:text-sm rounded-xl px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+                        <option value="all">⭐ All Mixed</option>
+                        <option value="ub">"-ub" Family (tub, cub)</option>
+                        <option value="ut">"-ut" Family (cut, hut)</option>
+                    </select>
+                </div>
+
+                <div class="h-[2px] w-12 sm:h-6 sm:w-[2px] bg-slate-200"></div>
+
+                <button id="jump-l2-btn" onclick="startLevel2()" class="text-xs bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black px-3 py-1.5 rounded-xl shadow-md transition-all uppercase active:scale-95 shrink-0">
+                    Level 2 ⚡
+                </button>
+            </div>
+        </header>
+
+        <!-- Easy-tap Car customization for both thumbs -->
+        <div class="w-full max-w-md mb-3 bg-white/80 px-3 py-2 sm:py-2.5 rounded-2xl border-2 border-white shadow-md flex flex-wrap items-center justify-between gap-2">
+            <span class="text-blue-900 font-black text-xs sm:text-sm uppercase tracking-wide">Choose Your Ride:</span>
+            <div class="flex gap-2">
+                <button onclick="changeCarColor('#EF4444', '#B91C1C')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-red-500 border-2 border-white ring-2 ring-red-500 ring-offset-1 hover:scale-105 active:scale-90 transition-all" title="Red Flame"></button>
+                <button onclick="changeCarColor('#3B82F6', '#1D4ED8')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-blue-500 border-2 border-white hover:scale-105 active:scale-90 transition-all" title="Blue Lightning"></button>
+                <button onclick="changeCarColor('#10B981', '#047857')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-500 border-2 border-white hover:scale-105 active:scale-90 transition-all" title="Neon Emerald"></button>
+                <button onclick="changeCarColor('#F59E0B', '#D97706')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-yellow-500 border-2 border-white hover:scale-105 active:scale-90 transition-all" title="Bumblebee Yellow"></button>
+                <button onclick="changeCarColor('#8B5CF6', '#6D28D9')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-purple-500 border-2 border-white hover:scale-105 active:scale-90 transition-all" title="Purple Rocket"></button>
+            </div>
+        </div>
+
+        <!-- Race track with compact heights for mobile viewports -->
+        <div class="w-full mb-4 relative px-1 sm:px-2">
+            <div class="flex justify-between text-blue-950 font-black px-3 mb-1 text-sm sm:text-xl md:text-2xl">
+                <span>🚦 START</span>
+                <span class="animate-pulse">🏁 FINISH</span>
+            </div>
+            
+            <div id="track" class="w-full h-24 sm:h-32 md:h-36 lg:h-40 bg-slate-700 rounded-[25px] sm:rounded-[35px] relative overflow-hidden border-[4px] sm:border-[8px] border-slate-800 shadow-xl transition-colors duration-1000">
+                <!-- Speed Lines for active feeling -->
+                <div class="speed-line top-3" style="animation-delay: 0s;"></div>
+                <div class="speed-line top-1/2" style="animation-delay: 0.4s;"></div>
+                <div class="speed-line bottom-3" style="animation-delay: 0.8s;"></div>
+
+                <!-- Road Central Lane Lines -->
+                <div class="absolute top-1/2 left-0 w-full h-1 border-t-2 border-dashed border-yellow-400 -translate-y-1/2 opacity-70"></div>
+                
+                <!-- Race Car Container: Size is perfectly responsive to screen width -->
+                <div id="car-container" class="absolute bottom-2 sm:bottom-3 md:bottom-4 transition-all duration-700 ease-out z-20" style="left: 0%; transform: translateX(0);">
+                    <div id="car-body" class="relative">
+                        <!-- Custom Vector SVG Race Car, rescales for mobile screens automatically -->
+                        <svg class="w-16 sm:w-24 md:w-28 lg:w-32 h-auto drop-shadow-lg" viewBox="0 0 120 60">
+                            <!-- Main Body -->
+                            <rect id="svg-car-main" x="5" y="24" width="110" height="26" rx="12" fill="#EF4444"/>
+                            <!-- Cabin -->
+                            <path id="svg-car-cabin" d="M30 24 Q36 6 50 6 L78 6 Q92 6 92 24 Z" fill="#B91C1C"/>
+                            <!-- Windows -->
+                            <path d="M35 24 Q38 10 50 10 L68 10 Q80 10 82 24 Z" fill="#BAE6FD" opacity="0.9"/>
+                            <!-- Headlight -->
+                            <polygon points="108,32 115,28 115,38" fill="#FDE047" opacity="0.95"/>
+                            <!-- Wheels -->
+                            <g class="wheel-group">
+                                <circle cx="30" cy="50" r="10" fill="#1F2937"/>
+                                <circle cx="30" cy="50" r="5" fill="#E5E7EB"/>
+                            </g>
+                            <g class="wheel-group">
+                                <circle cx="90" cy="50" r="10" fill="#1F2937"/>
+                                <circle cx="90" cy="50" r="5" fill="#E5E7EB"/>
+                            </g>
+                            <!-- Spoilers -->
+                            <rect id="svg-car-spoiler" x="5" y="18" width="15" height="5" rx="1.5" fill="#991B1B"/>
+                            <rect x="10" y="23" width="5" height="4" fill="#374151"/>
+                        </svg>
+                        <div id="smoke">💨</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Track Progress Indicator -->
+        <div class="w-full max-w-2xl mb-4 px-2">
+            <div class="bg-white/50 rounded-full h-4 sm:h-6 w-full overflow-hidden border border-white shadow-inner p-[1px]">
+                <div id="progress-fill" class="h-full rounded-full bg-gradient-to-r from-green-400 via-emerald-500 to-teal-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="progress-text" class="text-center text-blue-950 font-black text-xs sm:text-sm mt-1 uppercase tracking-wider">0% Ready to Race</div>
+        </div>
+
+        <!-- Word Card: Flexible paddings, word display fits sentences nicely without horizontal scroll -->
+        <div id="word-card" class="glass w-full max-w-2xl rounded-[24px] sm:rounded-[30px] p-4 sm:p-6 md:p-8 text-center shadow-xl mb-4 border-2 border-indigo-150">
+            <p id="card-label" class="text-indigo-500 font-black uppercase tracking-[0.2em] text-[10px] sm:text-xs mb-2">Read this out loud</p>
+            
+            <!-- Highly responsive text scaling for long sentences on narrow screens -->
+            <div id="word-display" class="font-fredoka text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-indigo-950 tracking-tight mb-3 select-none break-words leading-tight px-1 transition-all duration-300">
+                Loading...
+            </div>
+            
+            <div class="flex flex-col items-center justify-center gap-1">
+                <span class="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400">Phonics Breakdown Help</span>
+                <div id="hint-display" class="bg-indigo-100 text-indigo-700 py-1.5 px-4 sm:py-2 sm:px-6 rounded-xl sm:rounded-2xl inline-block font-black text-xs sm:text-base shadow-inner border border-indigo-200">
+                    Get Ready!
+                </div>
+            </div>
+        </div>
+
+        <!-- Center play controls perfectly formatted for both left and right-handed layout taps -->
+        <div class="flex flex-col items-center gap-4 w-full pb-4">
+            <div class="flex gap-6 sm:gap-12 items-center">
+                <!-- Sizable Speaker Play button -->
+                <div class="flex flex-col items-center gap-1.5">
+                    <button id="btn-listen" onclick="speakCurrentItem()" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-yellow-400 hover:bg-yellow-300 shadow-[0_6px_0_#d97706] active:shadow-none active:translate-y-1.5 transition-all flex items-center justify-center text-3xl sm:text-4xl border border-yellow-500" title="Listen to pronunciation">
+                        🔊
+                    </button>
+                    <span class="text-blue-950 font-black text-[10px] sm:text-xs uppercase tracking-wider">Listen</span>
+                </div>
+
+                <!-- Ergonomic, prominent Speak/Microphone Button -->
+                <div class="flex flex-col items-center gap-1.5">
+                    <button id="btn-mic" onclick="toggleSpeech()" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-red-500 hover:bg-red-400 shadow-[0_8px_0_#991b1b] active:shadow-none active:translate-y-2 transition-all flex items-center justify-center text-4xl sm:text-5xl border border-red-600">
+                        <span id="mic-icon">🎤</span>
+                    </button>
+                    <span id="mic-label" class="text-blue-950 font-black text-xs sm:text-sm uppercase tracking-wider">Tap & Speak</span>
+                </div>
+            </div>
+
+            <!-- Speech Feedback Status Bubble: Dynamic sizing -->
+            <div id="status-bubble" class="w-full max-w-xl glass rounded-[20px] py-3 px-5 text-center font-black text-xs sm:text-sm md:text-base text-slate-700 min-h-[50px] flex items-center justify-center shadow-md border">
+                Ready! Choose your category, customize your ride, and click the microphone!
+            </div>
+        </div>
+
+        <!-- Classroom backup dashboard with classroom-level overrides & toggles -->
+        <div class="w-full max-w-md glass p-3 rounded-2xl border border-white shadow-inner flex flex-col items-center gap-2">
+            <div class="text-center w-full">
+                <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Teacher / Parent Dashboard Area</p>
+                <p class="text-[9px] text-slate-400 px-2 leading-tight mb-2">Adjust mic filters for noisy classrooms or override scoring!</p>
+            </div>
+
+            <!-- Smart Noise Cancellation & Fuzzy-Match Toggle Switch -->
+            <div class="flex items-center justify-between w-full px-3 py-2 bg-indigo-50/50 rounded-xl border border-indigo-100/80 mb-1">
+                <div class="flex flex-col items-start text-left">
+                    <span class="text-[11px] font-black text-indigo-900 uppercase tracking-wide flex items-center gap-1">
+                        🔊 Noisy Classroom Mode
+                    </span>
+                    <span class="text-[8.5px] text-slate-500 leading-tight">Enables aggressive noise cancellation & phonetic spell matching</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer select-none">
+                    <input type="checkbox" id="noisy-mode-toggle" class="sr-only peer" onchange="toggleNoisyMode(this.checked)">
+                    <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                </label>
+            </div>
+
+            <div class="flex gap-2 w-full justify-center">
+                <button onclick="handleOverride(true)" class="flex-1 max-w-[150px] text-[10px] sm:text-xs bg-emerald-500 hover:bg-emerald-400 text-white font-black py-2 px-3 rounded-xl shadow-md border-b-4 border-emerald-700 active:border-b-0 active:translate-y-[4px] transition-all uppercase">
+                    Pass ✅
+                </button>
+                <button onclick="handleOverride(false)" class="flex-1 max-w-[150px] text-[10px] sm:text-xs bg-rose-500 hover:bg-rose-400 text-white font-black py-2 px-3 rounded-xl shadow-md border-b-4 border-rose-700 active:border-b-0 active:translate-y-[4px] transition-all uppercase">
+                    Try Again 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Choice Modal: Quick Retries on device -->
+    <div id="choice-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[30px] p-6 text-center shadow-2xl max-w-sm w-full border-b-[8px] border-red-500 mx-auto">
+            <div class="text-5xl mb-2 animate-bounce">🏎️💨</div>
+            <h3 class="font-fredoka text-2xl text-slate-800 mb-1">Pit Stop!</h3>
+            <p id="choice-feedback" class="text-slate-600 mb-4 font-bold text-sm sm:text-base italic">Oops! Let's examine our phonics!</p>
+            <div class="flex flex-col gap-2">
+                <button onclick="handleRetry()" class="w-full bg-red-500 hover:bg-red-400 text-white font-fredoka text-lg py-3 rounded-xl shadow-[0_4px_0_#991b1b] active:shadow-none active:translate-y-1 transition-all">TRY AGAIN 🎤</button>
+                <button onclick="handleNextItem()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold text-xs py-2.5 rounded-xl transition-all">SKIP FOR NOW ➡️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div id="level-modal" class="fixed inset-0 bg-blue-900/95 backdrop-blur-xl z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[30px] p-8 text-center shadow-2xl max-w-sm w-full border-b-[8px] border-blue-600 mx-auto">
+            <div class="text-6xl mb-3 animate-bounce">🚀</div>
+            <h2 class="font-fredoka text-3xl text-blue-900 mb-2">Level Up!</h2>
+            <p class="text-gray-600 text-sm mb-6 font-bold">You mastered the individual sounds. Ready for giant speed sentences?</p>
+            <button onclick="startLevel2()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-fredoka text-lg py-4 rounded-xl shadow-[0_6px_0_#1e40af] active:shadow-none active:translate-y-1 transition-all">START LEVEL 2</button>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="fixed inset-0 bg-indigo-900/95 backdrop-blur-xl z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[30px] p-8 text-center shadow-2xl max-w-sm w-full border-b-[8px] border-green-500 mx-auto">
+            <div class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h2 class="font-fredoka text-3xl text-indigo-900 mb-2">Winner!</h2>
+            <p class="text-gray-600 text-sm mb-6 font-bold">You are the Grand Reading Champion of the Track!</p>
+            <button onclick="resetGame()" class="w-full bg-green-500 hover:bg-green-400 text-white font-fredoka text-lg py-4 rounded-xl shadow-[0_6px_0_#166534] active:shadow-none active:translate-y-1 transition-all">RACE AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        // Highly targeted Short "u" and Long "u" structures suited for mobile viewports
+        const PHONICS_LISTS = {
+            'ub': {
+                level1: [
+                    { text: 'tub', hint: 't + ub' },
+                    { text: 'rub', hint: 'r + ub' },
+                    { text: 'cub', hint: 'c + ub' },
+                    { text: 'sub', hint: 's + ub' },
+                    { text: 'club', hint: 'cl + ub' },
+
+                ],
+                level2: [
+                    { text: 'The cub is in the tub.', hint: '6 words' },
+                    { text: 'Rub the tub.', hint: '6 words' },
+                    { text: 'The club is in a big sub.', hint: '7 words' },
+
+                ]
+            },
+            'ut': {
+                level1: [
+                    { text: 'cut', hint: 'c + ut' },
+                    { text: 'hut', hint: 'h + ut' },
+                    { text: 'nut', hint: 'n + ut' },
+                    { text: 'but', hint: 'b + ut' },
+                    { text: 'gut', hint: 'g + ut' }
+                ],
+                level2: [
+                    { text: 'Cut the big brown nut.', hint: '5 words' },
+                    { text: 'I like nuts but not in huts.', hint: '7 words' },
+                    { text: 'The duck can run in the sun.', hint: '7 words' }
+                ]
+            }
+        };
+
+        // Classroom sound-alikes mapped to catch noises, murmurs, and close phonetic matches
+        const NOISY_SOUND_ALIKES = {
+            'tub': ['cup', 'rub', 'sub', 'pub', 'up', 'top', 'tug', 'bud', 'club', 'tough', 'cough', 'tab', 'turn', 'dove'],
+            'rub': ['tub', 'sub', 'pub', 'club', 'run', 'rough', 'rob', 'rib'],
+            'cub': ['cup', 'sub', 'club', 'cab', 'cob', 'cap', 'cough', 'cut'],
+            'sub': ['subway', 'some', 'sun', 'tub', 'rub', 'cub', 'soap', 'sob'],
+            'club': ['clove', 'crab', 'clay', 'tub', 'rub', 'cub', 'sub', 'glove'],
+            'shrub': ['shrug', 'shred', 'rub', 'scrub', 'sharp', 'shun'],
+            'scrub': ['shrub', 'rub', 'scream', 'crab', 'strap', 'scrap'],
+            'cut': ['cat', 'cot', 'cup', 'hut', 'nut', 'but', 'shut', 'kit', 'gut'],
+            'hut': ['hat', 'hot', 'hit', 'cut', 'nut', 'but', 'shut', 'hug', 'gut'],
+            'nut': ['not', 'net', 'neat', 'cut', 'hut', 'but', 'shut', 'night', 'gut'],
+            'but': ['bit', 'bat', 'bet', 'boot', 'cut', 'hut', 'nut', 'shut', 'gut'],
+            'shut': ['shot', 'shout', 'sheet', 'cut', 'hut', 'nut', 'but', 'shirt', 'gut'],
+            'strut': ['straight', 'street', 'stripe', 'stretching', 'cut', 'shut'],
+            'gut': ['got', 'get', 'gate', 'goat', 'cut', 'hut', 'nut', 'but', 'shut']
+        };
+
+        // Synthesized Retro/Arcade Sounds (Zero reliance on external server assets)
+        const AudioSynth = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                
+                osc.start(now);
+                osc.stop(now + 0.5);
+            },
+            playWrong() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now); // A3
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.4); // Falling sound
+                
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                
+                osc.start(now);
+                osc.stop(now + 0.4);
+            },
+            playVroom() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(450, now + 0.5); // Accel sweep
+                
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                
+                osc.start(now);
+                osc.stop(now + 0.5);
+            },
+            playWin() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + (idx * 0.08));
+                    gain.gain.setValueAtTime(0.15, now + (idx * 0.08));
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + (idx * 0.08) + 0.3);
+                    osc.start(now + (idx * 0.08));
+                    osc.stop(now + (idx * 0.08) + 0.3);
+                });
+            }
+        };
+
+        let state = {
+            currentLevel: 1,
+            progress: 0,
+            currentItemIdx: -1,
+            isListening: false,
+            isChecking: false,
+            recognition: null,
+            usedItems: [],
+            phonicsFilter: 'all', 
+            selectedColorMain: '#EF4444',
+            selectedColorDark: '#B91C1C',
+            noisyClassroomMode: false // Smart lenient algorithm & active DSP mic constraint flag
+        };
+
+        let noiseCancelledStream = null;
+
+        const elements = {
+            status: document.getElementById('status-bubble'),
+            btnMic: document.getElementById('btn-mic'),
+            micIcon: document.getElementById('mic-icon'),
+            micLabel: document.getElementById('mic-label'),
+            btnListen: document.getElementById('btn-listen'),
+            car: document.getElementById('car-container'),
+            carBody: document.getElementById('car-body'),
+            progressFill: document.getElementById('progress-fill'),
+            progressText: document.getElementById('progress-text'),
+            wordDisplay: document.getElementById('word-display'),
+            hintDisplay: document.getElementById('hint-display'),
+            choiceModal: document.getElementById('choice-modal'),
+            choiceFeedback: document.getElementById('choice-feedback'),
+            levelModal: document.getElementById('level-modal'),
+            winModal: document.getElementById('win-modal'),
+            smoke: document.getElementById('smoke'),
+            levelIndicator: document.getElementById('level-indicator'),
+            track: document.getElementById('track'),
+            jumpL2: document.getElementById('jump-l2-btn'),
+            soundSelector: document.getElementById('sound-selector'),
+            noisyModeToggle: document.getElementById('noisy-mode-toggle')
+        };
+
+        function getWorkingList() {
+            const lvlKey = state.currentLevel === 1 ? 'level1' : 'level2';
+            
+            if (state.phonicsFilter === 'all') {
+                let fullList = [];
+                Object.keys(PHONICS_LISTS).forEach(key => {
+                    fullList = fullList.concat(PHONICS_LISTS[key][lvlKey]);
+                });
+                return fullList;
+            } else {
+                return PHONICS_LISTS[state.phonicsFilter][lvlKey];
+            }
+        }
+
+        // Activates smart sound matching & primes physical noise filtering tracks
+        async function toggleNoisyMode(checked) {
+            state.noisyClassroomMode = checked;
+            elements.noisyModeToggle.checked = checked;
+            
+            if (checked) {
+                setStatus("Noisy Classroom Mode ON! Priming hardware filter pipeline... 🎧", "success");
+                await primeNoiseCancellation();
+            } else {
+                setStatus("Standard Scoring Active. Classroom filters disabled.");
+                stopNoiseCancellationStream();
+            }
+        }
+
+        // Keep a micro-stream with suppression constraints active on the system mic channel
+        async function primeNoiseCancellation() {
+            if (!state.noisyClassroomMode) return;
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    // Requests a dedicated noise suppressed, auto-leveled channel to force standard system drivers
+                    noiseCancelledStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            noiseSuppression: true,
+                            echoCancellation: true,
+                            autoGainControl: true
+                        }
+                    });
+                } catch (e) {
+                    console.warn("Could not prime hardware background filters:", e);
+                }
+            }
+        }
+
+        function stopNoiseCancellationStream() {
+            if (noiseCancelledStream) {
+                noiseCancelledStream.getTracks().forEach(track => track.stop());
+                noiseCancelledStream = null;
+            }
+        }
+
+        // Clean edit-distance algorithm to support fuzzy pronunciation matches in chaotic rooms
+        function getLevenshteinDistance(a, b) {
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1, // substitution
+                            matrix[i][j - 1] + 1,     // insertion
+                            matrix[i - 1][j] + 1      // deletion
+                        );
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        // Helper helper to format raw speech inputs uniformly
+        function cleanText(txt) {
+            return txt.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, "").replace(/\s+/g, " ").trim();
+        }
+
+        // Sets up speech engine bindings safely across all browsers (including Safari Mobile)
+        function initSpeechRecognition() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                setStatus("Speech recognition not supported on this browser. Try Chrome or iOS Safari!", "error");
+                elements.btnMic.disabled = true;
+                return;
+            }
+
+            state.recognition = new SpeechRec();
+            state.recognition.continuous = false;
+            state.recognition.interimResults = false;
+            state.recognition.lang = 'en-US';
+
+            state.recognition.onstart = () => {
+                state.isListening = true;
+                elements.btnMic.classList.remove('bg-red-500', 'hover:bg-red-400');
+                elements.btnMic.classList.add('bg-green-500', 'hover:bg-green-400', 'animate-pulse');
+                elements.micIcon.innerText = "🛑";
+                elements.micLabel.innerText = "Listening...";
+                setStatus("Listening! Speak the phrase clearly...", "listening");
+            };
+
+            state.recognition.onerror = (event) => {
+                console.error("Speech Recognition Error:", event.error);
+                if (event.error === 'no-speech') {
+                    setStatus("We didn't hear anything. Try again!", "error");
+                } else if (event.error === 'not-allowed') {
+                    setStatus("Microphone permission denied. Check browser settings.", "error");
+                } else {
+                    setStatus("Microphone error. Let's try once more!", "error");
+                }
+                resetMicUI();
+            };
+
+            state.recognition.onend = () => {
+                resetMicUI();
+            };
+
+            state.recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                processSpeechInput(transcript);
+            };
+        }
+
+        function resetMicUI() {
+            state.isListening = false;
+            elements.btnMic.classList.remove('bg-green-500', 'hover:bg-green-400', 'animate-pulse');
+            elements.btnMic.classList.add('bg-red-500', 'hover:bg-red-400');
+            elements.micIcon.innerText = "🎤";
+            elements.micLabel.innerText = "Tap & Speak";
+        }
+
+        function setStatus(text, type = "normal") {
+            elements.status.innerText = text;
+            elements.status.className = "w-full max-w-xl glass rounded-[20px] py-3 px-5 text-center font-black text-xs sm:text-sm md:text-base min-h-[50px] flex items-center justify-center shadow-md border transition-all duration-300 ";
+            
+            if (type === "success") {
+                elements.status.classList.add("text-emerald-700", "border-emerald-300", "bg-emerald-50");
+            } else if (type === "error") {
+                elements.status.classList.add("text-rose-700", "border-rose-300", "bg-rose-50");
+            } else if (type === "listening") {
+                elements.status.classList.add("text-blue-700", "border-blue-300", "bg-blue-50", "scale-105");
+            } else {
+                elements.status.classList.add("text-slate-700", "border-indigo-150");
+            }
+        }
+
+        function toggleSpeech() {
+            if (state.isChecking) return;
+            AudioSynth.init();
+
+            if (state.isListening) {
+                state.recognition.stop();
+            } else {
+                try {
+                    state.recognition.start();
+                } catch (e) {
+                    console.error("Mic restart collision caught", e);
+                }
+            }
+        }
+
+        function changeCarColor(mainColor, darkColor) {
+            state.selectedColorMain = mainColor;
+            state.selectedColorDark = darkColor;
+            
+            document.getElementById('svg-car-main').setAttribute('fill', mainColor);
+            document.getElementById('svg-car-cabin').setAttribute('fill', darkColor);
+            document.getElementById('svg-car-spoiler').setAttribute('fill', darkColor);
+            
+            // Highlight chosen button
+            const buttons = document.querySelectorAll('[title]');
+            buttons.forEach(btn => {
+                if (btn.getAttribute('title').toLowerCase().includes(mainColor === '#EF4444' ? 'red' : mainColor === '#3B82F6' ? 'blue' : mainColor === '#10B981' ? 'neon' : mainColor === '#F59E0B' ? 'bumblebee' : 'purple')) {
+                    btn.classList.add('ring-2', 'ring-offset-1');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-1');
+                }
+            });
+            
+            AudioSynth.playVroom();
+        }
+
+        function changePhonicsFilter(val) {
+            state.phonicsFilter = val;
+            resetGameTrackOnly();
+        }
+
+        function speakCurrentItem() {
+            const list = getWorkingList();
+            if (list.length === 0 || state.currentItemIdx === -1) return;
+            
+            const textToSpeak = list[state.currentItemIdx].text;
+            const synth = window.speechSynthesis;
+            if (!synth) {
+                setStatus("TTS Voice engine not supported on this browser.", "error");
+                return;
+            }
+            
+            synth.cancel(); // Stop playing anything else
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8; // Friendly teaching pace
+            synth.speak(utterance);
+        }
+
+        // Primary evaluation system comparing transcript with target words
+        function processSpeechInput(rawTranscript) {
+            state.isChecking = true;
+            const targetPhrase = getWorkingList()[state.currentItemIdx].text;
+            
+            const cleanTarget = cleanText(targetPhrase);
+            const cleanTranscript = cleanText(rawTranscript);
+            
+            // 1. Direct match check
+            if (cleanTranscript === cleanTarget) {
+                handleEvaluationSuccess(rawTranscript);
+                return;
+            }
+
+            // 2. Exact word pieces matching
+            const targetWords = cleanTarget.split(' ');
+            const transcriptWords = cleanTranscript.split(' ');
+            
+            let matchedCount = 0;
+            targetWords.forEach(tWord => {
+                if (transcriptWords.includes(tWord)) {
+                    matchedCount++;
+                    return;
+                }
+                
+                // Check if any transcript word is a noisy-classroom alias
+                if (NOISY_SOUND_ALIKES[tWord]) {
+                    const hasAliasMatch = NOISY_SOUND_ALIKES[tWord].some(alias => transcriptWords.includes(alias));
+                    if (hasAliasMatch) {
+                        matchedCount++;
+                        return;
+                    }
+                }
+                
+                // Check direct Levenshtein fuzzy match per word for small typos
+                const hasCloseFuzzyMatch = transcriptWords.some(transWord => {
+                    const dist = getLevenshteinDistance(tWord, transWord);
+                    return dist <= 1; // Maximum 1 letter distance allows slight accents or background distortion
+                });
+                
+                if (hasCloseFuzzyMatch) {
+                    matchedCount++;
+                }
+            });
+
+            // Evaluation Threshold checks
+            const matchRatio = matchedCount / targetWords.length;
+            const threshold = state.noisyClassroomMode ? 0.6 : 0.85;
+
+            if (matchRatio >= threshold) {
+                handleEvaluationSuccess(rawTranscript);
+            } else {
+                handleEvaluationFailure(rawTranscript);
+            }
+        }
+
+        function handleEvaluationSuccess(transcript) {
+            state.isChecking = false;
+            AudioSynth.playCorrect();
+            setStatus(`Perfect! Read: "${transcript}"`, "success");
+            
+            triggerCarExhaustBurst();
+            
+            // Advance state
+            const list = getWorkingList();
+            state.progress += Math.ceil(100 / list.length);
+            if (state.progress > 100) state.progress = 100;
+            
+            updateCarPositionOnTrack();
+            
+            setTimeout(() => {
+                if (state.progress >= 100) {
+                    handleLevelOrGameClear();
+                } else {
+                    advanceNextItem();
+                }
+            }, 1100);
+        }
+
+        function handleEvaluationFailure(transcript) {
+            state.isChecking = false;
+            AudioSynth.playWrong();
+            elements.carBody.classList.add('shake-car');
+            setTimeout(() => {
+                elements.carBody.classList.remove('shake-car');
+            }, 500);
+
+            setStatus(`We heard: "${transcript || '(silence)'}"`, "error");
+            
+            // Launch correction helper
+            const currentItem = getWorkingList()[state.currentItemIdx];
+            elements.choiceFeedback.innerText = `You are trying: "${currentItem.text}". Let's practice!`;
+            elements.choiceModal.classList.remove('hidden');
+        }
+
+        function handleOverride(didPass) {
+            if (didPass) {
+                elements.choiceModal.classList.add('hidden');
+                handleEvaluationSuccess(getWorkingList()[state.currentItemIdx].text);
+            } else {
+                elements.choiceModal.classList.add('hidden');
+                handleEvaluationFailure("");
+            }
+        }
+
+        function handleRetry() {
+            elements.choiceModal.classList.add('hidden');
+            toggleSpeech();
+        }
+
+        function handleNextItem() {
+            elements.choiceModal.classList.add('hidden');
+            advanceNextItem();
+        }
+
+        function advanceNextItem() {
+            const list = getWorkingList();
+            
+            // Select index not previously used, or reset if pool empty
+            if (state.usedItems.length >= list.length) {
+                state.usedItems = [];
+            }
+            
+            let nextIdx = -1;
+            let attempts = 0;
+            while (nextIdx === -1 || state.usedItems.includes(nextIdx)) {
+                nextIdx = Math.floor(Math.random() * list.length);
+                attempts++;
+                if (attempts > 50) break; // Emergency break
+            }
+            
+            state.currentItemIdx = nextIdx;
+            state.usedItems.push(nextIdx);
+            
+            renderWordCard();
+        }
+
+        function renderWordCard() {
+            const list = getWorkingList();
+            if (list.length === 0 || state.currentItemIdx === -1) return;
+            
+            const currentItem = list[state.currentItemIdx];
+            
+            // Animate transition
+            elements.wordDisplay.style.opacity = '0';
+            elements.wordDisplay.style.transform = 'scale(0.95)';
+            
+            setTimeout(() => {
+                elements.wordDisplay.innerText = currentItem.text;
+                elements.hintDisplay.innerText = currentItem.hint;
+                
+                elements.wordDisplay.style.opacity = '1';
+                elements.wordDisplay.style.transform = 'scale(1)';
+            }, 150);
+        }
+
+        function updateCarPositionOnTrack() {
+            elements.progressFill.style.width = `${state.progress}%`;
+            elements.progressText.innerText = `${state.progress}% Speed Run Completed`;
+            
+            // Calculate absolute placement allowing for the car's dynamic bounding box size
+            const percentage = state.progress;
+            elements.car.style.left = `calc(${percentage}% - (${percentage / 100} * 110px))`;
+        }
+
+        function triggerCarExhaustBurst() {
+            // Spawn cartoon exhaust bubbles dynamically behind active engine coordinates
+            for (let i = 0; i < 5; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = "exhaust-bubble";
+                
+                const carBox = elements.car.getBoundingClientRect();
+                const trackBox = elements.track.getBoundingClientRect();
+                
+                // Spawn position near the rear wheel
+                const relativeLeft = carBox.left - trackBox.left + 5;
+                const relativeTop = carBox.top - trackBox.top + (carBox.height * 0.7);
+                
+                bubble.style.left = `${relativeLeft}px`;
+                bubble.style.top = `${relativeTop}px`;
+                bubble.style.animationDelay = `${i * 0.15}s`;
+                
+                elements.track.appendChild(bubble);
+                
+                setTimeout(() => {
+                    bubble.remove();
+                }, 1000);
+            }
+
+            // Play exhaust smoke popup inside car frame
+            elements.smoke.style.display = 'block';
+            setTimeout(() => {
+                elements.smoke.style.display = 'none';
+            }, 900);
+        }
+
+        function handleLevelOrGameClear() {
+            if (state.currentLevel === 1) {
+                AudioSynth.playWin();
+                elements.levelModal.classList.remove('hidden');
+            } else {
+                AudioSynth.playWin();
+                elements.winModal.classList.remove('hidden');
+            }
+        }
+
+        function startLevel2() {
+            elements.levelModal.classList.add('hidden');
+            state.currentLevel = 2;
+            elements.levelIndicator.innerText = 'Level 2: Sentences ⚡';
+            elements.levelIndicator.className = "bg-purple-600 text-white px-3 py-1 rounded-full font-black text-xs sm:text-sm uppercase tracking-wider shadow-inner";
+            
+            resetGameTrackOnly();
+        }
+
+        function resetGameTrackOnly() {
+            state.progress = 0;
+            state.usedItems = [];
+            updateCarPositionOnTrack();
+            advanceNextItem();
+            setStatus("Ready for the next sprint! Tap the microphone to begin!");
+        }
+
+        function resetGame() {
+            elements.winModal.classList.add('hidden');
+            state.currentLevel = 1;
+            elements.levelIndicator.innerText = 'Level 1: Words';
+            elements.levelIndicator.className = "bg-blue-600 text-white px-3 py-1 rounded-full font-black text-xs sm:text-sm uppercase tracking-wider shadow-inner";
+            
+            resetGameTrackOnly();
+        }
+
+        // Window Init sequence
+        window.onload = function() {
+            initSpeechRecognition();
+            advanceNextItem();
+            
+            // Set up clean theme
+            changeCarColor('#EF4444', '#B91C1C');
+        }
+    </script>
+</body>
+</html>
